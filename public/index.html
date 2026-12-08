@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Chat privately with your Google Drive documents using Mistral.">
+  <title>Document Agent Chat</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">D</span><span>Document Agent</span></div>
+      <div id="account" class="account"></div>
+      <section>
+        <div class="section-heading"><h2>Knowledge</h2><button id="refresh-files" class="icon-button" title="Refresh Drive" aria-label="Refresh Drive">↻</button></div>
+        <button id="connect" class="primary wide">Connect Google Drive</button>
+        <button id="connect-hidrive" class="secondary wide" hidden>Browse HiDrive</button>
+        <div id="document-list" class="document-list"></div>
+      </section>
+      <div class="sidebar-footer"><span class="status-dot"></span> <span id="index-status">Mistral answers with sources</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="mobile-header"><strong>Document Agent</strong><span id="mobile-account"></span></header>
+      <section id="empty-state" class="empty-state">
+        <div class="spark">✦</div>
+        <h1>Ask your documents anything</h1>
+        <p>Connect Google Drive, sync the files you want to use, and get grounded answers from Mistral.</p>
+        <div class="connection-actions"><button id="empty-connect" class="primary">Connect Google Drive</button><button id="empty-hidrive" class="secondary" hidden>Browse HiDrive</button></div>
+        <div class="suggestions">
+          <span>Supported today</span>
+          <strong>Google Docs · Sheets · Slides · PDF · Text</strong>
+        </div>
+      </section>
+
+      <section id="chat-view" class="chat-view" hidden>
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chat-form" class="composer">
+          <textarea id="question" rows="1" maxlength="4000" required placeholder="Ask a question about your synced documents…"></textarea>
+          <button id="send" type="submit" aria-label="Send question">↑</button>
+        </form>
+        <p class="disclaimer">Mistral can make mistakes. Check the linked source documents.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="sync-dialog">
+    <form method="dialog" class="dialog-header"><h2 id="dialog-title">Sync from Google Drive</h2><button class="icon-button" aria-label="Close">×</button></form>
+    <p class="muted">Select up to 20 readable files. Text is held in this server session only.</p>
+    <input id="file-search" class="search" type="search" placeholder="Search your Drive files">
+    <div id="drive-files" class="drive-files"></div>
+    <div class="dialog-actions"><button id="sync-selected" class="primary">Sync selected</button></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

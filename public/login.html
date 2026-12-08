@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in · Document Agent</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="login-page">
+    <form id="login-form" class="login-card">
+      <span class="brand-mark">D</span>
+      <h1>Welcome back</h1>
+      <p>Enter the access password for your private document server.</p>
+      <label for="password">Access password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password" autofocus>
+      <button class="primary wide" type="submit">Sign in securely</button>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+    </form>
+  </main>
+  <script src="/login.js" type="module"></script>
+</body>
+</html>

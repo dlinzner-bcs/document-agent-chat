@@ -1,0 +1,37 @@
+{
+  "name": "document-agent-chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "check": "npm run build && npm test",
+    "service:install": "npm run build && node scripts/install-macos-service.mjs install",
+    "service:uninstall": "node scripts/install-macos-service.mjs uninstall"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.5",
+    "express-session": "^1.18.1",
+    "googleapis": "^191.0.0",
+    "pdf-parse": "^1.1.1",
+    "ssh2-sftp-client": "^13.0.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/express-session": "^1.18.1",
+    "@types/node": "^22.10.5",
+    "@types/pdf-parse": "^1.1.4",
+    "@types/ssh2-sftp-client": "^9.0.6",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
