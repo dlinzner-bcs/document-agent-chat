@@ -1,5 +1,5 @@
 import { google } from 'googleapis';
-import pdf from 'pdf-parse';
+import { extractPdfText } from './pdf-text.js';
 import { config } from './config.js';
 import { chunkText } from './retrieval.js';
 import type { DriveFileSummary, GoogleTokens, IndexedDocument } from './types.js';
@@ -114,10 +114,7 @@ async function extractText(
   if (buffer.byteLength > MAX_FILE_BYTES) {
     throw new Error(`“${file.name}” is larger than the 10 MB limit.`);
   }
-  if (file.mimeType === 'application/pdf') {
-    const parsed = await pdf(buffer);
-    return parsed.text;
-  }
+  if (file.mimeType === 'application/pdf') return extractPdfText(buffer);
   return buffer.toString('utf8');
 }
 

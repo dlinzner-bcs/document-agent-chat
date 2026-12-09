@@ -13,13 +13,17 @@
     "service:uninstall": "node scripts/install-macos-service.mjs uninstall"
   },
   "dependencies": {
+    "@tesseract.js-data/deu": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.18.1",
     "googleapis": "^191.0.0",
     "pdf-parse": "^1.1.1",
-    "ssh2-sftp-client": "^13.0.1"
+    "pdf-to-img": "^7.0.2",
+    "ssh2-sftp-client": "^13.0.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",

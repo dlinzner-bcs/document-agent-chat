@@ -34,7 +34,7 @@ A small, privacy-conscious web app for asking questions across selected Google D
 3. Set `HIDRIVE_HOST` to the host shown by your HiDrive account. The default is `sftp.hidrive.ionos.com`; older accounts may use `sftp.hidrive.strato.com`.
 4. Optionally set `HIDRIVE_ROOT` to limit browsing to one folder.
 
-The server reads the private key in place; it is not copied into the project or session. HiDrive browsing loads one directory at a time for quick responses, while a background startup job recursively indexes supported files up to 10 MB. The encrypted index cache stores chunk embeddings and skips unchanged files. `MISTRAL_API_KEY` is required for semantic embeddings and chat; without it, document extraction still runs and lexical retrieval is retained as a fallback. For safety, the default server bind address is `127.0.0.1`.
+The server reads the private key in place; it is not copied into the project or session. HiDrive browsing loads one directory at a time for quick responses, while a background startup job recursively indexes supported files up to 10 MB. Text PDFs use direct extraction; scanned/image PDFs fall back to local English/German OCR, up to 100 pages per document. Password-protected PDFs still require a password and malformed files may remain unreadable. The encrypted index cache stores chunk embeddings and skips unchanged files. `MISTRAL_API_KEY` is required for semantic embeddings and chat; without it, document extraction still runs and lexical retrieval is retained as a fallback. For safety, the default server bind address is `127.0.0.1`.
 
 ## Run locally
 

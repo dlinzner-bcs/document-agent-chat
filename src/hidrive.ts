@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import SftpClient from 'ssh2-sftp-client';
-import pdf from 'pdf-parse';
+import { extractPdfText } from './pdf-text.js';
 import { config } from './config.js';
 import { chunkText } from './retrieval.js';
 import type { DriveFileSummary, IndexedDocument } from './types.js';
@@ -141,7 +141,7 @@ async function indexFileWithClient(client: SftpClient, file: DriveFileSummary): 
   }
   const data = await client.get(file.sourcePath) as Buffer;
   const text = file.mimeType === 'application/pdf'
-    ? (await pdf(data)).text
+    ? await extractPdfText(data)
     : data.toString('utf8');
   const chunks = chunkText(file, text);
   if (!chunks.length) throw new Error(`No readable text was found in “${file.name}”.`);
