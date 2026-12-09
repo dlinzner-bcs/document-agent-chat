@@ -20,6 +20,8 @@
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.18.1",
     "googleapis": "^191.0.0",
+    "jspdf": "^4.2.1",
+    "multer": "^2.5.0",
     "pdf-parse": "^1.1.1",
     "pdf-to-img": "^7.0.2",
     "ssh2-sftp-client": "^13.0.1",
@@ -28,6 +30,7 @@
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/express-session": "^1.18.1",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.10.5",
     "@types/pdf-parse": "^1.1.4",
     "@types/ssh2-sftp-client": "^9.0.6",

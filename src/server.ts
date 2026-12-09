@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import session from 'express-session';
+import multer from 'multer';
+import { jsPDF } from 'jspdf';
 import rateLimit from 'express-rate-limit';
 import { config } from './config.js';
 import {
@@ -12,8 +14,9 @@ import {
   indexDriveFile,
   listDriveFiles,
 } from './google.js';
-import { getHiDriveFile, indexHiDriveFile, listHiDriveDirectory, testHiDriveConnection } from './hidrive.js';
-import { answerQuestion } from './mistral.js';
+import { getHiDriveFile, indexHiDriveFile, listHiDriveDirectory, testHiDriveConnection, uploadHiDriveFile } from './hidrive.js';
+import { answerQuestion, suggestDocumentPlacement } from './mistral.js';
+import { extractImageText, extractPdfText } from './pdf-text.js';
 import { retrieveSemantic } from './retrieval.js';
 import type { IndexedDocument } from './types.js';
 import { EncryptedSessionStore } from './session-store.js';
@@ -23,6 +26,12 @@ const app = express();
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const publicDirectory = path.resolve(currentDirectory, '../public');
 const hidriveIndexer = config.hidriveEnabled && config.hidriveAutoIndex ? new HiDriveIndexer() : null;
+const pendingScans = new Map<string, { pdf: Buffer; text: string; createdAt: number }>();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { files: 10, fileSize: 10 * 1024 * 1024, fields: 2 },
+  fileFilter: (_request, file, callback) => callback(null, /^image\/|^application\/pdf$/.test(file.mimetype)),
+});
 
 app.disable('x-powered-by');
 app.use((_request, response, next) => {
@@ -243,6 +252,82 @@ app.post('/api/hidrive/documents/sync', async (request, response, next) => {
     next(error);
   }
 });
+
+app.post('/api/scan/analyze', upload.array('pages', 10), async (request, response, next) => {
+  try {
+    const files = request.files as Express.Multer.File[] | undefined;
+    if (!files?.length) {
+      response.status(400).json({ error: 'Take or select at least one document image.' });
+      return;
+    }
+    const textParts: string[] = [];
+    const pdf = new jsPDF({ compress: true });
+    let pageAdded = false;
+    for (const file of files) {
+      if (file.mimetype === 'application/pdf') {
+        const text = await extractPdfText(file.buffer);
+        textParts.push(text);
+        if (files.length > 1) throw new Error('A PDF scan can only be uploaded by itself.');
+        const id = crypto.randomUUID();
+        pendingScans.set(id, { pdf: file.buffer, text, createdAt: Date.now() });
+        const folders = hidriveIndexer?.folders() ?? [];
+        if (!folders.length) throw new Error('HiDrive has no indexed folders to suggest yet. Wait for indexing to finish.');
+        response.json({ id, text: text.slice(0, 2_000), suggestion: await suggestDocumentPlacement(text, folders), folders });
+        return;
+      }
+      const text = await extractImageText(file.buffer);
+      textParts.push(text);
+      const dimensions = pdf.getImageProperties(file.buffer.toString('base64'));
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const ratio = Math.min(pageWidth / dimensions.width, pageHeight / dimensions.height);
+      const width = dimensions.width * ratio;
+      const height = dimensions.height * ratio;
+      if (pageAdded) pdf.addPage();
+      pdf.addImage(file.buffer, file.mimetype.includes('png') ? 'PNG' : 'JPEG', (pageWidth - width) / 2, (pageHeight - height) / 2, width, height);
+      pageAdded = true;
+    }
+    const text = textParts.join('\n\n').trim();
+    if (text.length < 10) throw new Error('OCR could not read enough text. Retake the image with better lighting and focus.');
+    const folders = hidriveIndexer?.folders() ?? [];
+    if (!folders.length) throw new Error('HiDrive has no indexed folders to suggest yet. Wait for indexing to finish.');
+    const id = crypto.randomUUID();
+    pendingScans.set(id, { pdf: Buffer.from(pdf.output('arraybuffer')), text, createdAt: Date.now() });
+    response.json({ id, text: text.slice(0, 2_000), suggestion: await suggestDocumentPlacement(text, folders), folders });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/scan/save', async (request, response, next) => {
+  try {
+    const id = typeof request.body?.id === 'string' ? request.body.id : '';
+    const folder = typeof request.body?.folder === 'string' ? request.body.folder : '';
+    const fileName = typeof request.body?.fileName === 'string' ? request.body.fileName : '';
+    const pending = pendingScans.get(id);
+    if (!pending) {
+      response.status(404).json({ error: 'This scan expired. Analyze it again.' });
+      return;
+    }
+    const folders = hidriveIndexer?.folders() ?? [];
+    if (!folders.includes(folder) || !/^[-\p{L}\p{N} ._()]+\.pdf$/u.test(fileName)) {
+      response.status(400).json({ error: 'Choose an existing folder and a valid PDF file name.' });
+      return;
+    }
+    const remotePath = path.posix.join(folder, fileName);
+    await uploadHiDriveFile(remotePath, pending.pdf);
+    pendingScans.delete(id);
+    hidriveIndexer?.start();
+    response.json({ ok: true, path: remotePath });
+  } catch (error) {
+    next(error);
+  }
+});
+
+setInterval(() => {
+  const expiresBefore = Date.now() - 30 * 60_000;
+  for (const [id, scan] of pendingScans) if (scan.createdAt < expiresBefore) pendingScans.delete(id);
+}, 5 * 60_000).unref();
 
 app.delete('/api/documents/:id', (request, response) => {
   delete request.session.documents![request.params.id];

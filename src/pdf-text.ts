@@ -35,6 +35,12 @@ async function worker(): Promise<Worker> {
   return ocrWorker;
 }
 
+export async function extractImageText(buffer: Buffer): Promise<string> {
+  const recognizer = await worker();
+  const result = await recognizer.recognize(buffer);
+  return result.data.text.trim();
+}
+
 export async function extractPdfText(buffer: Buffer): Promise<string> {
   try {
     const parsed = await pdf(buffer);

@@ -1,8 +1,10 @@
 const elements = {
   account: document.querySelector('#account'),
   mobileAccount: document.querySelector('#mobile-account'),
+  mobileScan: document.querySelector('#mobile-scan'),
   connect: document.querySelector('#connect'),
   connectHiDrive: document.querySelector('#connect-hidrive'),
+  scanDocument: document.querySelector('#scan-document'),
   emptyConnect: document.querySelector('#empty-connect'),
   emptyHiDrive: document.querySelector('#empty-hidrive'),
   refreshFiles: document.querySelector('#refresh-files'),
@@ -19,6 +21,15 @@ const elements = {
   fileSearch: document.querySelector('#file-search'),
   syncSelected: document.querySelector('#sync-selected'),
   indexStatus: document.querySelector('#index-status'),
+  scanDialog: document.querySelector('#scan-dialog'),
+  scanPages: document.querySelector('#scan-pages'),
+  analyzeScan: document.querySelector('#analyze-scan'),
+  scanResult: document.querySelector('#scan-result'),
+  scanFolder: document.querySelector('#scan-folder'),
+  scanFilename: document.querySelector('#scan-filename'),
+  scanReason: document.querySelector('#scan-reason'),
+  scanText: document.querySelector('#scan-text'),
+  saveScan: document.querySelector('#save-scan'),
   toast: document.querySelector('#toast'),
 };
 
@@ -29,6 +40,7 @@ let driveFiles = [];
 let driveFolders = [];
 let currentHiDrivePath = '';
 let parentHiDrivePath = null;
+let pendingScanId = null;
 const selectedFileIds = new Map();
 let toastTimer;
 
@@ -118,6 +130,8 @@ async function loadSession() {
   elements.connect.textContent = connected ? 'Add Drive documents' : 'Connect Google Drive';
   elements.connect.hidden = !session.googleConfigured;
   elements.connectHiDrive.hidden = !hidriveConfigured;
+  elements.scanDocument.hidden = !hidriveConfigured;
+  elements.mobileScan.hidden = !hidriveConfigured;
   elements.emptyHiDrive.hidden = !hidriveConfigured;
   elements.emptyConnect.hidden = connected || !session.googleConfigured;
   elements.refreshFiles.hidden = !connected && !hidriveConfigured;
@@ -265,6 +279,62 @@ function appendMessage(role, text, sources = []) {
 
 elements.connect.addEventListener('click', () => openDrivePicker('google'));
 elements.connectHiDrive.addEventListener('click', () => openDrivePicker('hidrive'));
+function openScanDialog() {
+  elements.scanResult.hidden = true;
+  elements.scanPages.value = '';
+  pendingScanId = null;
+  elements.scanDialog.showModal();
+}
+elements.scanDocument.addEventListener('click', openScanDialog);
+elements.mobileScan.addEventListener('click', openScanDialog);
+elements.analyzeScan.addEventListener('click', async () => {
+  if (!elements.scanPages.files.length) return notify('Choose or take at least one page.', true);
+  const form = new FormData();
+  for (const file of elements.scanPages.files) form.append('pages', file);
+  elements.analyzeScan.disabled = true;
+  elements.analyzeScan.textContent = 'Reading document…';
+  try {
+    const response = await fetch('/api/scan/analyze', { method: 'POST', body: form });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Scan failed (${response.status})`);
+    pendingScanId = result.id;
+    elements.scanFolder.replaceChildren(...result.folders.map((folder) => {
+      const option = document.createElement('option');
+      option.value = folder;
+      option.textContent = folder;
+      return option;
+    }));
+    elements.scanFolder.value = result.suggestion.folder;
+    elements.scanFilename.value = result.suggestion.fileName;
+    elements.scanReason.textContent = result.suggestion.reason;
+    elements.scanText.textContent = result.text || 'No text preview available.';
+    elements.scanResult.hidden = false;
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    elements.analyzeScan.disabled = false;
+    elements.analyzeScan.textContent = 'Recognize and classify';
+  }
+});
+elements.saveScan.addEventListener('click', async () => {
+  if (!pendingScanId) return;
+  elements.saveScan.disabled = true;
+  elements.saveScan.textContent = 'Saving…';
+  try {
+    const result = await api('/api/scan/save', {
+      method: 'POST',
+      body: JSON.stringify({ id: pendingScanId, folder: elements.scanFolder.value, fileName: elements.scanFilename.value.trim() }),
+    });
+    elements.scanDialog.close();
+    pendingScanId = null;
+    notify(`Saved to HiDrive: ${result.path}`);
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    elements.saveScan.disabled = false;
+    elements.saveScan.textContent = 'Save to HiDrive';
+  }
+});
 elements.emptyConnect.addEventListener('click', () => openDrivePicker('google'));
 elements.emptyHiDrive.addEventListener('click', () => openDrivePicker('hidrive'));
 elements.refreshFiles.addEventListener('click', () => {

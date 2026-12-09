@@ -42,6 +42,14 @@ export class HiDriveIndexer {
     return Object.values(this.cache.documents).map(({ document }) => document);
   }
 
+  folders(): string[] {
+    const folders = new Set<string>();
+    for (const { document } of Object.values(this.cache.documents)) {
+      if (document.sourcePath) folders.add(path.posix.dirname(document.sourcePath));
+    }
+    return [...folders].sort((a, b) => a.localeCompare(b));
+  }
+
   getStatus() {
     return {
       ...this.status,

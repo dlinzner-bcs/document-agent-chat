@@ -16,13 +16,14 @@
         <div class="section-heading"><h2>Knowledge</h2><button id="refresh-files" class="icon-button" title="Refresh Drive" aria-label="Refresh Drive">↻</button></div>
         <button id="connect" class="primary wide">Connect Google Drive</button>
         <button id="connect-hidrive" class="secondary wide" hidden>Browse HiDrive</button>
+        <button id="scan-document" class="secondary wide" hidden>Scan document</button>
         <div id="document-list" class="document-list"></div>
       </section>
       <div class="sidebar-footer"><span class="status-dot"></span> <span id="index-status">Mistral answers with sources</span></div>
     </aside>
 
     <main class="main">
-      <header class="mobile-header"><strong>Document Agent</strong><span id="mobile-account"></span></header>
+      <header class="mobile-header"><strong>Document Agent</strong><button id="mobile-scan" class="secondary" hidden>Scan document</button><span id="mobile-account"></span></header>
       <section id="empty-state" class="empty-state">
         <div class="spark">✦</div>
         <h1>Ask your documents anything</h1>
@@ -51,6 +52,19 @@
     <input id="file-search" class="search" type="search" placeholder="Search your Drive files">
     <div id="drive-files" class="drive-files"></div>
     <div class="dialog-actions"><button id="sync-selected" class="primary">Sync selected</button></div>
+  </dialog>
+  <dialog id="scan-dialog">
+    <form method="dialog" class="dialog-header"><h2>Scan to HiDrive</h2><button class="icon-button" aria-label="Close">×</button></form>
+    <p class="muted">Take or choose one or more clear page photos. OCR runs locally; only extracted text is sent to Mistral to recommend a folder and name.</p>
+    <label class="scan-picker"><span>Take or choose pages</span><input id="scan-pages" type="file" accept="image/*,application/pdf" capture="environment" multiple></label>
+    <button id="analyze-scan" class="primary wide">Recognize and classify</button>
+    <section id="scan-result" class="scan-result" hidden>
+      <label>Recommended folder<select id="scan-folder"></select></label>
+      <label>PDF file name<input id="scan-filename" type="text" maxlength="124"></label>
+      <p id="scan-reason" class="muted"></p>
+      <details><summary>Recognized text preview</summary><pre id="scan-text"></pre></details>
+      <button id="save-scan" class="primary wide">Save to HiDrive</button>
+    </section>
   </dialog>
   <div id="toast" class="toast" role="status" hidden></div>
   <script type="module" src="/app.js"></script>

@@ -5,6 +5,7 @@ A small, privacy-conscious web app for asking questions across selected Google D
 ## Features
 
 - Google OAuth with read-only Drive access
+- Camera/PDF scanning with local OCR, Mistral folder/name recommendations, and HiDrive upload
 - HiDrive SFTP access using an OpenSSH private key
 - Sync selected Google Docs, Sheets, Slides, PDFs, Markdown, CSV, and text files
 - Session-scoped document indexing; no document database required for the MVP
@@ -61,6 +62,10 @@ npm run check   # TypeScript build and tests
 npm run build   # compile to dist/
 npm start       # run compiled server
 ```
+
+## Scan a document from your phone
+
+Choose **Scan document**, capture or select up to 10 pages, and let the Mac OCR them locally. The recognized text is sent to Mistral, which recommends an existing HiDrive folder and descriptive PDF name. Review or change both values before **Save to HiDrive**. The generated PDF remains local until you confirm the upload. Pending scans expire after 30 minutes.
 
 ## How it works
 

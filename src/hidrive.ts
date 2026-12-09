@@ -66,7 +66,8 @@ export async function testHiDriveConnection(): Promise<void> {
 function resolveRemotePath(candidate: string): string {
   const root = path.posix.resolve(config.hidriveRoot);
   const requested = path.posix.resolve(root, candidate);
-  if (requested !== root && !requested.startsWith(`${root}/`)) {
+  const insideRoot = root === '/' || requested === root || requested.startsWith(`${root}/`);
+  if (!insideRoot) {
     throw new Error('That HiDrive path is outside the configured root.');
   }
   return requested;
@@ -146,6 +147,18 @@ async function indexFileWithClient(client: SftpClient, file: DriveFileSummary): 
   const chunks = chunkText(file, text);
   if (!chunks.length) throw new Error(`No readable text was found in “${file.name}”.`);
   return { ...file, chunks };
+}
+
+export async function uploadHiDriveFile(remotePath: string, data: Buffer): Promise<void> {
+  const safePath = resolveRemotePath(remotePath);
+  if (!EXTENSIONS.has(path.posix.extname(safePath).toLocaleLowerCase())) {
+    throw new Error('HiDrive uploads must use a supported file type.');
+  }
+  await withClient(async (client) => {
+    const exists = await client.exists(safePath);
+    if (exists) throw new Error('A file with that name already exists. Choose another name.');
+    await client.put(data, safePath);
+  });
 }
 
 export async function indexHiDriveFile(file: DriveFileSummary): Promise<IndexedDocument> {
